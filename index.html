@@ -11,7 +11,7 @@
       padding: 0;
     }
     body {
-      background-color: #111;
+      background-color: #000;
       color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
@@ -22,13 +22,12 @@
     .ad-banner {
       width: 100%;
       min-height: 50px;
-      background-color: #222;
+      background-color: #111;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 12px;
       color: #888;
-      border-bottom: 1px solid #333;
       z-index: 10;
     }
     .camera-container {
@@ -59,23 +58,25 @@
     .flash.active {
       opacity: 0.7;
     }
-    /* ▼ 下部のオーバーレイ広告と重ならないよう下側に余白を追加 ▼ */
+    /* ▼ 操作ボタンをカメラ映像の上（下から140pxの位置）に浮かせて配置 ▼ */
     .controls {
-      height: 180px;
-      padding-bottom: 70px;
-      background-color: #111;
+      position: absolute;
+      bottom: 140px;
+      left: 0;
+      right: 0;
       display: flex;
       align-items: center;
       justify-content: space-around;
-      padding-left: 20px;
-      padding-right: 20px;
-      border-top: 1px solid #333;
+      padding: 12px 20px;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+      z-index: 15;
     }
     .btn-switch {
-      background: #333;
+      background: rgba(40, 40, 40, 0.85);
       color: #fff;
-      border: none;
-      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 10px 16px;
       border-radius: 24px;
       font-size: 14px;
       cursor: pointer;
@@ -87,6 +88,7 @@
       background: #fff;
       border: 4px solid #888;
       cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
       transition: transform 0.1s;
     }
     .btn-shutter:active {
@@ -95,8 +97,9 @@
     .status-text {
       width: 80px;
       font-size: 11px;
-      color: #aaa;
+      color: #eee;
       text-align: center;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
     }
     .modal {
       display: none;
@@ -114,7 +117,7 @@
     }
     .modal img {
       max-width: 100%;
-      max-height: 60dvh;
+      max-height: 55dvh;
       border-radius: 8px;
       margin-bottom: 16px;
     }
@@ -157,12 +160,13 @@
   <div class="camera-container">
     <video id="video" autoplay playsinline muted></video>
     <div id="flash" class="flash"></div>
-  </div>
 
-  <div class="controls">
-    <button id="switchBtn" class="btn-switch">カメラ切替</button>
-    <button id="shutterBtn" class="btn-shutter" aria-label="撮影"></button>
-    <div class="status-text">端末内処理<br>サーバー送信なし</div>
+    <!-- 操作ボタンをカメラ映像内に配置 -->
+    <div class="controls">
+      <button id="switchBtn" class="btn-switch">カメラ切替</button>
+      <button id="shutterBtn" class="btn-shutter" aria-label="撮影"></button>
+      <div class="status-text">端末内処理<br>サーバー送信なし</div>
+    </div>
   </div>
 
   <div id="modal" class="modal">
