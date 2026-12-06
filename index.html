@@ -19,7 +19,6 @@
       height: 100dvh;
       overflow: hidden;
     }
-    /* 広告スペース（上部） */
     .ad-banner {
       width: 100%;
       min-height: 50px;
@@ -32,7 +31,6 @@
       border-bottom: 1px solid #333;
       z-index: 10;
     }
-    /* カメラ映像エリア */
     .camera-container {
       position: relative;
       flex: 1;
@@ -47,11 +45,9 @@
       height: 100%;
       object-fit: cover;
     }
-    /* インカメラ時の左右反転 */
     video.mirror {
       transform: scaleX(-1);
     }
-    /* 撮影時のフラッシュ演出 */
     .flash {
       position: absolute;
       inset: 0;
@@ -63,14 +59,16 @@
     .flash.active {
       opacity: 0.7;
     }
-    /* 下部コントロールエリア */
+    /* ▼ 下部のオーバーレイ広告と重ならないよう下側に余白を追加 ▼ */
     .controls {
-      height: 120px;
+      height: 180px;
+      padding-bottom: 70px;
       background-color: #111;
       display: flex;
       align-items: center;
       justify-content: space-around;
-      padding: 0 20px;
+      padding-left: 20px;
+      padding-right: 20px;
       border-top: 1px solid #333;
     }
     .btn-switch {
@@ -100,13 +98,12 @@
       color: #aaa;
       text-align: center;
     }
-    /* 撮影後のプレビューモーダル */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.92);
-      z-index: 20;
+      z-index: 2147483647;
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -117,7 +114,7 @@
     }
     .modal img {
       max-width: 100%;
-      max-height: 65dvh;
+      max-height: 60dvh;
       border-radius: 8px;
       margin-bottom: 16px;
     }
@@ -151,27 +148,23 @@
 </head>
 <body>
 
-  <!-- ▼ ここに広告コード（忍者AdMaxなど）を貼り付けます ▼ -->
   <div class="ad-banner">
     <!-- admax -->
-<script src="https://adm.shinobi.jp/s/f33724e73e70557a9a1dbf66c5594126"></script>
-<!-- admax -->
+    <script src="https://shinobi.jp"></script>
+    <!-- admax -->
   </div>
 
-  <!-- カメラ表示部 -->
   <div class="camera-container">
     <video id="video" autoplay playsinline muted></video>
     <div id="flash" class="flash"></div>
   </div>
 
-  <!-- 操作ボタン -->
   <div class="controls">
     <button id="switchBtn" class="btn-switch">カメラ切替</button>
     <button id="shutterBtn" class="btn-shutter" aria-label="撮影"></button>
     <div class="status-text">端末内処理<br>サーバー送信なし</div>
   </div>
 
-  <!-- 撮影結果プレビュー -->
   <div id="modal" class="modal">
     <img id="previewImg" alt="撮影した写真">
     <p class="hint">※iPhoneの場合は画像を長押しして「写真に保存」もできます</p>
@@ -194,10 +187,9 @@
     const downloadLink = document.getElementById('downloadLink');
     const closeModalBtn = document.getElementById('closeModalBtn');
 
-    let currentFacingMode = 'environment'; // 'environment'(背面) または 'user'(前面)
+    let currentFacingMode = 'environment';
     let currentStream = null;
 
-    // カメラ起動処理
     async function startCamera(facingMode) {
       if (currentStream) {
         currentStream.getTracks().forEach(track => track.stop());
@@ -206,15 +198,14 @@
       const constraints = {
         audio: false,
         video: {
-          facingMode: facingMode,
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
+          facingMode: facingMode
         }
       };
 
       try {
         currentStream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = currentStream;
+        await video.play();
 
         if (facingMode === 'user') {
           video.classList.add('mirror');
@@ -222,25 +213,26 @@
           video.classList.remove('mirror');
         }
       } catch (err) {
-        alert('カメラを起動できませんでした。ブラウザのカメラ許可設定や、iPhoneの場合はSafariで開いているか確認してください。');
-        console.error(err);
+        try {
+          currentStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+          video.srcObject = currentStream;
+          await video.play();
+        } catch (fallbackErr) {
+          alert('カメラを起動できませんでした。設定を確認してください。');
+        }
       }
     }
 
-    // シャッター撮影処理（無音）
     shutterBtn.addEventListener('click', () => {
       if (!currentStream) return;
 
-      // 画面フラッシュ演出
       flash.classList.add('active');
       setTimeout(() => flash.classList.remove('active'), 150);
 
-      // 映像サイズに合わせてCanvasに描画
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
 
-      // インカメラの場合は左右反転して保存
       if (currentFacingMode === 'user') {
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
@@ -248,12 +240,10 @@
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      // 画像データ生成
       const dataUrl = canvas.toDataURL('image/png');
       previewImg.src = dataUrl;
       downloadLink.href = dataUrl;
 
-      // ファイル名に日時を付与
       const now = new Date();
       const timestamp = now.toISOString().replace(/[-:T.]/g, '').slice(0, 14);
       downloadLink.download = `silent_${timestamp}.png`;
@@ -261,18 +251,15 @@
       modal.classList.add('open');
     });
 
-    // インカメラ・アウトカメラ切り替え
     switchBtn.addEventListener('click', () => {
       currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
       startCamera(currentFacingMode);
     });
 
-    // モーダルを閉じる
     closeModalBtn.addEventListener('click', () => {
       modal.classList.remove('open');
     });
 
-    // 初期起動
     startCamera(currentFacingMode);
   </script>
 </body>
